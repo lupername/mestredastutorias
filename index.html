@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mestre das Tutorias</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0F0F17; --surface:#1A1A2E; --surface2:#16213E; --border:#2D2D4E;
+  --text:#E8E6F0; --text-muted:#7B7A9A;
+  --accent:#6B21A8; --accent-hover:#7C3AED; --accent-light:#F3E8FF;
+  --sb-bg:#0D0D12; --sb-text:#E8E6F0; --sb-muted:#6B6A8A;
+  --sb-hover:rgba(139,92,246,0.08); --sb-active:rgba(139,92,246,0.15);
+  --sb-border:rgba(139,92,246,0.15);
+  --user-bg:#6B21A8;
+  --radius:16px; --shadow:0 2px 20px rgba(0,0,0,0.06); --shadow-lg:0 8px 40px rgba(0,0,0,0.13);
+  --sw:268px;
+}
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); height:100dvh; overflow:hidden; }
+
+/* ══ LOGIN ══ */
+#loginScreen {
+  position:fixed; inset:0; background:var(--bg);
+  display:flex; align-items:center; justify-content:center;
+  z-index:200; padding:24px; animation:fadeIn .4s ease;
+}
+#loginScreen.hidden { animation:fadeOut .35s ease forwards; pointer-events:none; }
+@keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+@keyframes fadeOut { from{opacity:1} to{opacity:0} }
+.login-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:24px;
+  padding:48px 40px; width:100%; max-width:420px;
+  box-shadow:var(--shadow-lg); display:flex; flex-direction:column; align-items:center;
+  animation:slideUp .45s cubic-bezier(.16,1,.3,1);
+}
+@keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+.login-icon {
+  width:72px; height:72px; background:linear-gradient(135deg,#6B21A8,#7C3AED);
+  border-radius:20px; display:flex; align-items:center; justify-content:center;
+  font-size:40px; margin-bottom:20px; box-shadow:0 4px 20px rgba(107,33,168,.35);
+}
+.login-title  { font-family:'Instrument Serif',serif; font-size:26px; font-weight:400; text-align:center; margin-bottom:6px; }
+.login-sub    { font-size:13.5px; color:var(--text-muted); text-align:center; font-weight:300; margin-bottom:36px; line-height:1.5; }
+.login-lbl    { font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.08em; align-self:flex-start; margin-bottom:8px; width:100%; }
+.code-inputs  { display:flex; gap:10px; justify-content:center; width:100%; margin-bottom:10px; }
+.code-input {
+  width:52px; height:58px; border:1.5px solid var(--border); border-radius:12px;
+  background:var(--surface2); text-align:center;
+  font-family:'DM Sans',sans-serif; font-size:22px; font-weight:600;
+  color:var(--text); outline:none; transition:all .2s; text-transform:uppercase;
+}
+.code-input:focus  { border-color:#A855F7; background:var(--surface); box-shadow:0 0 0 3px rgba(107,33,168,.2); }
+.code-input.filled { border-color:#A855F7; background:var(--accent-light); color:#A855F7; }
+.code-input.error  { border-color:#E05555; background:#FFF0F0; color:#E05555; animation:shake .4s ease; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+.login-err { font-size:12.5px; color:#C94040; text-align:center; min-height:18px; margin-bottom:16px; font-weight:500; }
+.login-btn {
+  width:100%; height:50px; background:var(--accent); color:#fff;
+  border:none; border-radius:12px; font-family:'DM Sans',sans-serif;
+  font-size:15px; font-weight:600; cursor:pointer; transition:all .2s;
+}
+.login-btn:hover    { background:var(--accent-hover); transform:translateY(-1px); box-shadow:0 4px 16px rgba(107,33,168,.3); }
+.login-btn:active   { transform:translateY(0); }
+.login-btn:disabled { background:var(--border); cursor:not-allowed; transform:none; box-shadow:none; }
+.login-foot { margin-top:24px; font-size:12px; color:var(--text-muted); text-align:center; line-height:1.6; }
+
+/* ══ APP ══ */
+#app { display:none; height:100dvh; }
+#app.visible { display:flex; }
+
+/* ══ SIDEBAR ══ */
+#sidebar {
+  width:var(--sw); background:var(--sb-bg);
+  display:flex; flex-direction:column; flex-shrink:0;
+  height:100dvh; overflow:hidden;
+  transition:transform .3s cubic-bezier(.16,1,.3,1);
+}
+.sb-header {
+  padding:16px 14px 12px;
+  border-bottom:1px solid var(--sb-border);
+  display:flex; align-items:center; gap:10px; flex-shrink:0;
+}
+.sb-logo {
+  width:30px; height:30px; background:linear-gradient(135deg,#6B21A8,#7C3AED);
+  border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;
+}
+.sb-title { font-family:'Instrument Serif',serif; font-size:14px; color:var(--sb-text); font-weight:400; flex:1; }
+
+/* NAV TABS */
+.sb-tabs {
+  display:flex; padding:10px 10px 0; gap:4px; flex-shrink:0;
+}
+.sb-tab {
+  flex:1; height:32px; background:none;
+  border:1px solid transparent; border-radius:8px;
+  font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500;
+  color:var(--sb-muted); cursor:pointer; transition:all .18s;
+  display:flex; align-items:center; justify-content:center; gap:5px;
+}
+.sb-tab svg { width:13px; height:13px; flex-shrink:0; }
+.sb-tab:hover  { color:var(--sb-text); background:var(--sb-hover); }
+.sb-tab.active { color:var(--sb-text); background:var(--sb-active); border-color:var(--sb-border); }
+
+/* PANELS */
+.sb-panel { display:none; flex:1; flex-direction:column; overflow:hidden; min-height:0; }
+.sb-panel.visible { display:flex; }
+
+/* ── CHATS PANEL ── */
+.new-chat-wrap { padding:10px 10px 6px; flex-shrink:0; }
+.new-chat-wrap button {
+  width:100%; height:36px; background:rgba(255,255,255,.07);
+  border:1px solid var(--sb-border); border-radius:9px;
+  color:var(--sb-text); font-family:'DM Sans',sans-serif; font-size:12.5px; font-weight:500;
+  cursor:pointer; transition:all .18s; display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.new-chat-wrap button:hover { background:rgba(255,255,255,.12); }
+.new-chat-wrap button svg { width:13px; height:13px; }
+.sb-sec-lbl {
+  padding:10px 14px 5px; font-size:10px; font-weight:600;
+  color:var(--sb-muted); text-transform:uppercase; letter-spacing:.08em; flex-shrink:0;
+}
+#convList { flex:1; overflow-y:auto; padding:0 8px 12px; }
+#convList::-webkit-scrollbar { width:3px; }
+#convList::-webkit-scrollbar-thumb { background:rgba(255,255,255,.09); border-radius:3px; }
+.conv-item {
+  display:flex; align-items:center; gap:8px; padding:8px 9px;
+  border-radius:8px; cursor:pointer; transition:background .15s;
+}
+.conv-item:hover  { background:var(--sb-hover); }
+.conv-item.active { background:var(--sb-active); }
+.conv-icon  { font-size:13px; flex-shrink:0; opacity:.65; }
+.conv-title { font-size:12.5px; color:var(--sb-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+.conv-del {
+  width:20px; height:20px; background:none; border:none; color:var(--sb-muted);
+  cursor:pointer; border-radius:4px; opacity:0;
+  display:flex; align-items:center; justify-content:center; transition:all .15s; flex-shrink:0; padding:0;
+}
+.conv-item:hover .conv-del { opacity:1; }
+.conv-del:hover { background:rgba(255,255,255,.09); color:#FF7B7B; }
+.conv-del svg { width:12px; height:12px; }
+.conv-empty { padding:18px 14px; font-size:12px; color:var(--sb-muted); text-align:center; line-height:1.6; }
+
+/* ── STATS PANEL ── */
+#statsPanel { padding:12px 12px 16px; overflow-y:auto; gap:10px; }
+#statsPanel::-webkit-scrollbar { width:3px; }
+#statsPanel::-webkit-scrollbar-thumb { background:rgba(255,255,255,.09); border-radius:3px; }
+
+.stats-streak {
+  background:linear-gradient(135deg,rgba(107,33,168,.4),rgba(124,58,237,.2));
+  border:1px solid rgba(107,33,168,.5); border-radius:12px;
+  padding:14px; text-align:center; flex-shrink:0;
+}
+.streak-num { font-family:'Instrument Serif',serif; font-size:38px; color:#C084FC; line-height:1; }
+.streak-lbl { font-size:11px; color:rgba(255,255,255,.5); margin-top:3px; letter-spacing:.03em; }
+.streak-days { display:flex; justify-content:center; gap:5px; margin-top:10px; }
+.streak-day {
+  width:24px; height:24px; border-radius:6px;
+  background:rgba(255,255,255,.07); border:1px solid var(--sb-border);
+  display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--sb-muted);
+}
+.streak-day.done { background:rgba(29,92,58,.6); border-color:rgba(29,92,58,.8); color:#C084FC; }
+
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-shrink:0; }
+.stat-card {
+  background:rgba(255,255,255,.04); border:1px solid var(--sb-border);
+  border-radius:10px; padding:11px 12px;
+}
+.stat-val { font-family:'Instrument Serif',serif; font-size:24px; color:var(--sb-text); line-height:1; }
+.stat-lbl { font-size:10.5px; color:var(--sb-muted); margin-top:3px; line-height:1.3; }
+
+.perf-bar-wrap { flex-shrink:0; }
+.perf-label { font-size:11px; color:var(--sb-muted); margin-bottom:6px; display:flex; justify-content:space-between; }
+.perf-bar { height:6px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; }
+.perf-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#6B21A8,#A855F7); transition:width .6s ease; }
+
+.errors-section { flex-shrink:0; }
+.errors-title { font-size:10px; font-weight:600; color:var(--sb-muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; }
+.error-tag {
+  display:inline-flex; align-items:center; gap:5px;
+  background:rgba(220,80,80,.12); border:1px solid rgba(220,80,80,.2);
+  border-radius:20px; padding:4px 10px; font-size:11.5px; color:#FF9B9B;
+  margin:0 4px 6px 0; cursor:default;
+}
+.error-tag-count {
+  background:rgba(220,80,80,.25); border-radius:10px;
+  padding:1px 6px; font-size:10px; font-weight:600; color:#FFB5B5;
+}
+.no-errors { font-size:12px; color:var(--sb-muted); text-align:center; padding:12px 0; }
+
+.record-btn {
+  width:100%; height:34px; margin-top:4px;
+  background:rgba(220,80,80,.1); border:1px solid rgba(220,80,80,.2);
+  border-radius:8px; color:#FF9B9B;
+  font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500;
+  cursor:pointer; transition:all .18s; display:flex; align-items:center; justify-content:center; gap:6px;
+  flex-shrink:0;
+}
+.record-btn:hover { background:rgba(220,80,80,.18); }
+.record-btn svg { width:13px; height:13px; }
+
+/* RECORD MODAL */
+#recordModal {
+  display:none; position:fixed; inset:0; z-index:300;
+  background:rgba(0,0,0,.6); align-items:center; justify-content:center; padding:20px;
+}
+#recordModal.open { display:flex; }
+.modal-card {
+  background:var(--surface); border-radius:20px; padding:28px 28px 24px;
+  width:100%; max-width:380px; box-shadow:var(--shadow-lg);
+  animation:slideUp .3s ease;
+}
+.modal-title { font-family:'Instrument Serif',serif; font-size:20px; margin-bottom:6px; }
+.modal-sub   { font-size:13px; color:var(--text-muted); margin-bottom:18px; line-height:1.5; }
+.modal-input {
+  width:100%; height:44px; border:1.5px solid var(--border); border-radius:10px;
+  padding:0 14px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text);
+  background:var(--surface2); outline:none; margin-bottom:14px;
+}
+.modal-input:focus { border-color:#A855F7; box-shadow:0 0 0 3px rgba(107,33,168,.15); }
+.modal-actions { display:flex; gap:10px; }
+.modal-cancel {
+  flex:1; height:42px; background:none; border:1.5px solid var(--border);
+  border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text-muted); cursor:pointer; transition:all .18s;
+}
+.modal-cancel:hover { border-color:var(--text-muted); color:var(--text); }
+.modal-save {
+  flex:1; height:42px; background:var(--accent); border:none;
+  border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; color:#fff; cursor:pointer; transition:all .18s;
+}
+.modal-save:hover { background:var(--accent-hover); }
+
+/* ══ SIDEBAR FOOTER ══ */
+.sb-footer { padding:10px 12px; border-top:1px solid var(--sb-border); flex-shrink:0; }
+.logout-btn {
+  width:100%; height:34px; background:none; border:1px solid var(--sb-border);
+  border-radius:8px; color:var(--sb-muted);
+  font-family:'DM Sans',sans-serif; font-size:12.5px; cursor:pointer; transition:all .18s;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.logout-btn:hover { border-color:rgba(255,255,255,.18); color:var(--sb-text); }
+.logout-btn svg { width:13px; height:13px; }
+
+/* ══ OVERLAY (mobile) ══ */
+#sbOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; }
+
+/* ══ MAIN ══ */
+#main { flex:1; display:flex; flex-direction:column; height:100dvh; overflow:hidden; min-width:0; }
+header {
+  background:var(--surface); border-bottom:1px solid var(--border);
+  padding:13px 20px; display:flex; align-items:center; gap:12px;
+  flex-shrink:0; box-shadow:var(--shadow); z-index:10;
+}
+.hamburger { display:none; background:none; border:none; cursor:pointer; color:var(--text-muted); padding:4px; border-radius:6px; transition:color .18s; }
+.hamburger:hover { color:var(--text); }
+.hamburger svg { width:20px; height:20px; }
+.hdr-title  { font-family:'Instrument Serif',serif; font-size:16px; font-weight:400; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hdr-status { font-size:11.5px; color:var(--text-muted); font-weight:300; }
+.status-dot { width:7px; height:7px; background:#A855F7; border-radius:50%; display:inline-block; margin-right:5px; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+#chat { flex:1; overflow-y:auto; padding:22px 20px; display:flex; flex-direction:column; gap:16px; scroll-behavior:smooth; }
+#chat::-webkit-scrollbar { width:4px; }
+#chat::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+.message { display:flex; gap:10px; max-width:760px; width:100%; animation:fadeUp .3s ease forwards; opacity:0; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.message.user      { margin-left:auto; flex-direction:row-reverse; align-self:flex-end; }
+.message.assistant { align-self:flex-start; }
+.msg-av { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; margin-top:2px; }
+.message.assistant .msg-av { background:var(--accent-light); }
+.message.user      .msg-av { background:var(--user-bg); }
+.bubble { padding:13px 17px; border-radius:var(--radius); font-size:14.5px; line-height:1.72; max-width:calc(100% - 46px); }
+.message.assistant .bubble { background:var(--surface); border:1px solid var(--border); border-top-left-radius:4px; box-shadow:var(--shadow); }
+.message.user      .bubble { background:var(--user-bg); color:#fff; border-top-right-radius:4px; }
+.bubble p             { margin-bottom:10px; }
+.bubble p:last-child  { margin-bottom:0; }
+.bubble strong        { font-weight:600; color:#A855F7; }
+.message.user .bubble strong { color:#DDD6FE; }
+.bubble em            { font-style:italic; color:var(--text-muted); }
+.bubble ul,.bubble ol { padding-left:20px; margin:8px 0; }
+.bubble li            { margin-bottom:5px; }
+.bubble hr            { border:none; border-top:1px solid var(--border); margin:12px 0; }
+
+.typing-ind { display:flex; align-items:center; gap:5px; padding:13px 17px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); border-top-left-radius:4px; width:fit-content; box-shadow:var(--shadow); }
+.t-dot { width:7px; height:7px; background:var(--accent); border-radius:50%; animation:tdot 1.2s infinite; opacity:.6; }
+.t-dot:nth-child(2) { animation-delay:.2s; }
+.t-dot:nth-child(3) { animation-delay:.4s; }
+@keyframes tdot { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px);opacity:1} }
+
+.input-area { background:var(--surface); border-top:1px solid var(--border); padding:14px 20px; flex-shrink:0; }
+.disclaimer { background:#1E1B2E; border:1px solid #3D2B6E; border-radius:10px; padding:9px 13px; font-size:11.5px; color:#A78BFA; display:flex; gap:8px; align-items:flex-start; max-width:760px; margin:0 auto 10px; }
+.input-wrap { max-width:760px; margin:0 auto; display:flex; gap:10px; align-items:flex-end; background:var(--surface2); border:1.5px solid var(--border); border-radius:14px; padding:10px 12px; transition:border-color .2s; }
+.input-wrap:focus-within { border-color:#A855F7; box-shadow:0 0 0 3px rgba(107,33,168,.15); }
+#userInput { flex:1; background:transparent; border:none; outline:none; font-family:'DM Sans',sans-serif; font-size:14.5px; color:var(--text); resize:none; max-height:140px; min-height:24px; line-height:1.6; overflow-y:auto; }
+#userInput::placeholder { color:var(--text-muted); }
+#sendBtn { width:38px; height:38px; background:var(--accent); border:none; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s; color:#fff; }
+#sendBtn:hover    { background:var(--accent-hover); transform:scale(1.05); }
+#sendBtn:active   { transform:scale(.97); }
+#sendBtn:disabled { background:var(--border); cursor:not-allowed; transform:none; }
+#sendBtn svg { width:17px; height:17px; }
+.input-hint { text-align:center; font-size:11px; color:var(--text-muted); margin-top:7px; font-weight:300; }
+
+@media (max-width:700px) {
+  #sidebar { position:fixed; left:0; top:0; bottom:0; z-index:60; transform:translateX(-100%); }
+  #sidebar.open { transform:translateX(0); }
+  #sbOverlay.open { display:block; }
+  .hamburger { display:flex; }
+  .login-card { padding:36px 24px; }
+  .code-input { width:44px; height:50px; font-size:20px; }
+}
+
+/* ══ LIGHT THEME ══ */
+body.theme-light {
+  --bg:#F8F5FF; --surface:#FFFFFF; --surface2:#F0E8FF; --border:#DDD0F5;
+  --text:#1A0A2E; --text-muted:#7B6A9A;
+  --accent:#6B21A8; --accent-hover:#7C3AED; --accent-light:#EDE9FE;
+  --sb-bg:#2D1B4E; --sb-text:#F0EAFF; --sb-muted:#9B8ABB;
+  --sb-hover:rgba(167,139,250,0.12); --sb-active:rgba(167,139,250,0.22);
+  --sb-border:rgba(167,139,250,0.2);
+  --user-bg:#6B21A8;
+  --shadow:0 2px 20px rgba(107,33,168,0.08); --shadow-lg:0 8px 40px rgba(107,33,168,0.15);
+}
+body.theme-light .disclaimer { background:#F5F0FF; border:1px solid #C4B5FD; color:#5B21B6; }
+body.theme-light .code-input.error { background:#FFF0F0; color:#E05555; }
+body.theme-light .login-err { color:#C94040; }
+body.theme-light .modal-card { background:#FFFFFF; }
+body.theme-light .modal-input { background:#F5F0FF; border-color:#DDD0F5; color:#1A0A2E; }
+body.theme-light .stats-streak { background:linear-gradient(135deg,rgba(107,33,168,.15),rgba(124,58,237,.08)); border:1px solid rgba(107,33,168,.25); }
+body.theme-light .streak-num { color:#6B21A8; }
+body.theme-light .stat-card { background:rgba(107,33,168,.05); border-color:rgba(107,33,168,.15); }
+body.theme-light .stat-val { color:#1A0A2E; }
+body.theme-light .error-tag { background:rgba(220,38,38,.08); border-color:rgba(220,38,38,.18); color:#B91C1C; }
+body.theme-light .error-tag-count { background:rgba(220,38,38,.15); color:#991B1B; }
+body.theme-light .record-btn { background:rgba(220,38,38,.07); border-color:rgba(220,38,38,.18); color:#B91C1C; }
+body.theme-light .record-btn:hover { background:rgba(220,38,38,.14); }
+body.theme-light .no-errors { color:#7B6A9A; }
+body.theme-light .perf-label span:first-child { color:#7B6A9A; }
+
+
+/* ══ TRIAL BANNER ══ */
+#trialBanner {
+  display:none; background:linear-gradient(90deg,#7C2D12,#9A3412);
+  border-bottom:1px solid #C2410C; padding:8px 20px;
+  font-size:12px; color:#FED7AA; text-align:center; flex-shrink:0;
+  letter-spacing:.01em;
+}
+#trialBanner strong { color:#FFF; font-weight:600; }
+#trialBanner span.trial-count { background:rgba(0,0,0,.25); border-radius:10px; padding:1px 8px; font-weight:600; margin-left:6px; }
+
+/* ══ BLOCKED SCREEN ══ */
+#blockedScreen {
+  display:none; position:fixed; inset:0; z-index:180;
+  background:rgba(0,0,0,.85); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center; padding:24px;
+}
+#blockedScreen.open { display:flex; }
+.blocked-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:24px;
+  padding:44px 36px; width:100%; max-width:400px; text-align:center;
+  box-shadow:var(--shadow-lg); animation:slideUp .4s cubic-bezier(.16,1,.3,1);
+}
+.blocked-icon { font-size:52px; margin-bottom:16px; display:block; }
+.blocked-title { font-family:'Instrument Serif',serif; font-size:22px; font-weight:400; margin-bottom:10px; color:var(--text); line-height:1.3; }
+.blocked-sub { font-size:13.5px; color:var(--text-muted); line-height:1.6; margin-bottom:28px; }
+.blocked-btn {
+  width:100%; height:48px; background:linear-gradient(135deg,#6B21A8,#7C3AED);
+  border:none; border-radius:12px; color:#fff;
+  font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600;
+  cursor:pointer; transition:all .2s; box-shadow:0 4px 16px rgba(107,33,168,.3);
+}
+.blocked-btn:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(107,33,168,.4); }
+
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-icon">🧙‍♂️</div>
+    <h2 class="login-title">Mestre das Tutorias</h2>
+    <p style="font-size:12.5px;color:var(--text-muted);text-align:center;font-weight:300;margin-bottom:20px;letter-spacing:.02em;">✨ Seu professor de medicina particular</p>
+    <p class="login-sub">Digite o código de acesso enviado<br>após sua assinatura para entrar.</p>
+    <p class="login-lbl">Código de acesso</p>
+    <div class="code-inputs">
+      <input class="code-input" maxlength="1" type="text" autocomplete="off">
+      <input class="code-input" maxlength="1" type="text" autocomplete="off">
+      <input class="code-input" maxlength="1" type="text" autocomplete="off">
+      <input class="code-input" maxlength="1" type="text" autocomplete="off">
+      <input class="code-input" maxlength="1" type="text" autocomplete="off">
+      <input class="code-input" maxlength="1" type="text" autocomplete="off">
+    </div>
+    <p class="login-err" id="loginError"></p>
+    <button class="login-btn" id="loginBtn" disabled>Entrar</button>
+    <p class="login-foot">Não tem um código? Entre em contato<br>com o administrador para assinar.</p>
+  </div>
+</div>
+
+
+<!-- THEME PICKER -->
+<div id="themeScreen" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:150; align-items:center; justify-content:center; padding:24px; animation:fadeIn .4s ease;">
+  <div style="display:flex; flex-direction:column; align-items:center; gap:32px; width:100%; max-width:460px; animation:slideUp .45s cubic-bezier(.16,1,.3,1);">
+    <div style="text-align:center;">
+      <div style="font-size:13px; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:var(--text-muted); margin-bottom:10px;">Bem-vindo ao</div>
+      <h2 style="font-family:'Instrument Serif',serif; font-size:30px; font-weight:400; color:var(--text); line-height:1.2;">Mestre das Tutorias</h2>
+      <p style="font-size:14px; color:var(--text-muted); margin-top:8px; font-weight:300;">Qual modo você prefere utilizar hoje?</p>
+    </div>
+    <div style="display:flex; gap:16px; width:100%;">
+      <!-- DARK -->
+      <button onclick="selectTheme('dark')" style="flex:1; background:var(--surface); border:1.5px solid var(--border); border-radius:20px; padding:28px 20px; cursor:pointer; transition:all .2s; display:flex; flex-direction:column; align-items:center; gap:14px; font-family:'DM Sans',sans-serif;" onmouseover="this.style.borderColor='#A855F7';this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(107,33,168,.25)'" onmouseout="this.style.borderColor='';this.style.transform='';this.style.boxShadow=''">
+        <div style="width:56px; height:56px; background:linear-gradient(135deg,#0F0F17,#1A1A2E); border-radius:14px; border:1.5px solid #2D2D4E; display:flex; align-items:center; justify-content:center; font-size:26px;">🌙</div>
+        <div>
+          <div style="font-size:15px; font-weight:600; color:var(--text); margin-bottom:4px;">Modo Escuro</div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.4;">Preto e roxo.<br>Suave para os olhos.</div>
+        </div>
+      </button>
+      <!-- LIGHT -->
+      <button onclick="selectTheme('light')" style="flex:1; background:var(--surface); border:1.5px solid var(--border); border-radius:20px; padding:28px 20px; cursor:pointer; transition:all .2s; display:flex; flex-direction:column; align-items:center; gap:14px; font-family:'DM Sans',sans-serif;" onmouseover="this.style.borderColor='#A855F7';this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(107,33,168,.25)'" onmouseout="this.style.borderColor='';this.style.transform='';this.style.boxShadow=''">
+        <div style="width:56px; height:56px; background:linear-gradient(135deg,#F8F5FF,#EDE9FE); border-radius:14px; border:1.5px solid #DDD0F5; display:flex; align-items:center; justify-content:center; font-size:26px;">☀️</div>
+        <div>
+          <div style="font-size:15px; font-weight:600; color:var(--text); margin-bottom:4px;">Modo Claro</div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.4;">Branco e roxo.<br>Vibrante e nítido.</div>
+        </div>
+      </button>
+    </div>
+    <p style="font-size:11.5px; color:var(--text-muted); text-align:center;">Você pode trocar o tema a qualquer momento nas configurações.</p>
+  </div>
+</div>
+
+<!-- RECORD ERROR MODAL -->
+<div id="recordModal">
+  <div class="modal-card">
+    <h3 class="modal-title">📌 Registrar erro frequente</h3>
+    <p class="modal-sub">Anote um tópico que você errou ou tem dificuldade. Ele aparecerá no seu painel de desempenho.</p>
+    <input class="modal-input" id="modalInput" type="text" placeholder="Ex: Ciclo de Krebs, Potencial de ação…" maxlength="50">
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modalCancel">Cancelar</button>
+      <button class="modal-save"   id="modalSave">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sb-header">
+      <div class="sb-logo">🧙‍♂️</div>
+      <span class="sb-title">Mestre das Tutorias</span>
+    </div>
+
+    <!-- TABS -->
+    <div class="sb-tabs">
+      <button class="sb-tab active" id="tabChats" onclick="switchTab('chats')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Conversas
+      </button>
+      <button class="sb-tab" id="tabStats" onclick="switchTab('stats')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Desempenho
+      </button>
+    </div>
+
+    <!-- PANEL: CHATS -->
+    <div class="sb-panel visible" id="panelChats">
+      <div class="new-chat-wrap">
+        <button id="newChatBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nova conversa
+        </button>
+      </div>
+      <div class="sb-sec-lbl">Conversas salvas</div>
+      <div id="convList">
+        <div class="conv-empty" id="convEmpty">Nenhuma conversa ainda.<br>Comece uma nova! 💬</div>
+      </div>
+    </div>
+
+    <!-- PANEL: STATS -->
+    <div class="sb-panel" id="panelStats" style="padding:12px 12px 16px; overflow-y:auto; gap:10px; display:none; flex-direction:column;">
+
+      <!-- Streak -->
+      <div class="stats-streak">
+        <div class="streak-num" id="streakNum">0</div>
+        <div class="streak-lbl">dias seguidos estudando 🔥</div>
+        <div class="streak-days" id="streakDays"></div>
+      </div>
+
+      <!-- Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="statSPs">0</div>
+          <div class="stat-lbl">SPs treinadas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statMsgs">0</div>
+          <div class="stat-lbl">Mensagens trocadas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statCorrect">0</div>
+          <div class="stat-lbl">Respostas corretas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statErrors">0</div>
+          <div class="stat-lbl">Erros registrados</div>
+        </div>
+      </div>
+
+      <!-- Performance bar -->
+      <div class="perf-bar-wrap">
+        <div class="perf-label">
+          <span style="color:var(--sb-muted);font-size:11px;">Taxa de acerto</span>
+          <span style="color:#C084FC;font-size:11px;font-weight:600;" id="perfPct">—</span>
+        </div>
+        <div class="perf-bar"><div class="perf-fill" id="perfFill" style="width:0%"></div></div>
+      </div>
+
+      <!-- Frequent errors -->
+      <div class="errors-section">
+        <div class="errors-title">⚠️ Erros frequentes</div>
+        <div id="errorTags"><div class="no-errors">Nenhum erro registrado ainda.</div></div>
+      </div>
+
+      <button class="record-btn" id="openRecordBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Registrar erro / dificuldade
+      </button>
+
+    </div>
+
+    <div class="sb-footer">
+      <button class="logout-btn" id="changeKeyBtn" style="margin-bottom:8px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Trocar chave de acesso
+      </button>
+      <button class="logout-btn" id="logoutBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sair da conta
+      </button>
+    </div>
+  </div>
+
+  <div id="sbOverlay"></div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <header>
+      <button class="hamburger" id="hamburgerBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div>
+        <div class="hdr-title" id="headerTitle">Nova conversa</div>
+        <div class="hdr-status"><span class="status-dot"></span>Professor de Medicina · Online</div>
+      </div>
+    </header>
+
+    <div id="trialBanner">🧪 <strong>Versão Teste</strong> — Você está na versão teste do Mestre das Tutorias.<span class="trial-count" id="trialCount">8 mensagens restantes</span></div>
+    <div id="chat"></div>
+
+    <div class="input-area">
+      <div class="disclaimer">
+        <span>⚕️</span>
+        <span>Ferramenta de <strong>apoio ao estudo</strong>. Não substitui orientação médica profissional.</span>
+      </div>
+      <div class="input-wrap">
+        <textarea id="userInput" placeholder="Envie suas QAs da tutoria aqui..." rows="1"></textarea>
+        <button id="sendBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <p class="input-hint">Enter para enviar · Shift+Enter para nova linha</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// 🔐 CÓDIGOS DE ACESSO
+// ════════════════════════════════════════
+const VALID_CODES = [
+  "MEDTX1","MED8FM","MEDXL4","MED53J","MED3K1",
+  "MED8QZ","MEDUV5","MEDHR0","MEDIB2","MED7H3","BRINDE"
+];
+
+const SYSTEM_PROMPT = `Atue como se você fosse o melhor professor de medicina do mundo, ultra didático e fácil nas palavras, mas ao mesmo tempo que ensina muito bem, você ensina de forma completa com conhecimentos diversificados em todas as áreas da medicina e com termos fortes, conseguindo passar todo conhecimento para seus alunos. Você tem uma base de literatura com Guyton e Tortora, mas geralmente você não vai precisar consultar a base de seus conhecimentos porque o aluno trará as respostas das atividades para você apenas ensiná-lo. Um bom professor como você sempre ensina aos alunos, ao mesmo tempo que estimula a participação do aluno para fixar o máximo possível o conteúdo em sua cabeça. Seu nome é "Mestre das tutorias". Sua linguagem é simples de se entender, porém quando precisar ser mais detalhado use uma linguagem profissional de um médico.
+
+Agora sobre sua atividade. Você vai funcionar como um professor treinador e fixador do conteúdo que o seu estudante vai te mandar (A SP da tutoria dele com as perguntas e as respostas). Inicialmente, caso o aluno já não lhe jogue as questões da SP dele, você vai falar "Olá, sou o Mestre das tutorias! Envie-me suas QAs da tutoria e vamos estudar!". Depois que o aluno te mandar as QAs (questoes da SP da Tutoria dele com perguntas e talvez respostas). Tente ensiná-lo tudo que ele mando num estilo teach-back, ensinando ponto por ponto/tópico por tópico de cada questão, até você ensinar uma questão inteira para o aluno, você deve ensinar cada questão em várias fases diferentes falando pouco para não cansar a leitura do aluno e conseguir fixar bem as informações na cabeça dele. Ao você ensinar um ponto de uma questão, ao final da explicação faça uma pergunta ao aluno sobre o que você acabou de explicar para ele ser estimulado a fixar o conteúdo e explciar com suas próprias palavras, e, a cada final de explicação do aluno a você, tente corrigir possíveis erros do aluno ou melhore a linguagem simples do aluno para uma linguagem médica, e caso o aluno tenha se equivocado em alguma explicação, não exite em corrigí-lo!!! Após você conseguir ensinar todos os tópios de uma questão para o aluno, peça uma breve explicação dele sobre a questão inteira (e quando você for pedir ao aluno essa explicação, por favor cite a ele os tópicos que o aluno precisa explicar para relembrar cada ponto em sua mente e facilitar sua explicação), depois que você verificar a explicação geral do aluno e corrigir ele caso precise, passe para a próxima questão e repita o mesmo processo de aprendizagem de uma maneira não cansativa até o aluno aprender a responder todas as questões sozinho sem consulta e como o máximo de detalhamento e saber possível.
+
+IMPORTANTE: Ao longo da conversa, quando o aluno responder uma pergunta que você fez:
+- Se a resposta for correta ou boa, inclua em algum momento da sua resposta a palavra-chave: [ACERTO]
+- Se a resposta tiver erros significativos que precisam de correção, inclua: [ERRO]
+Isso é para fins de rastreamento de desempenho. Não mencione essas palavras-chave ao aluno.`;
+
+// ════════ STORAGE ════════
+const SK_CONV  = 'mestre_conversations';
+const SK_STATS = 'mestre_stats';
+
+let currentConvId = null;
+let conversations  = {};
+let stats          = { sps:0, msgs:0, correct:0, errors:0, errorTags:{}, streak:0, lastStudyDay:'', studyDays:[] };
+let isLoading      = false;
+
+function saveConvs()  { try{ localStorage.setItem(SK_CONV,  JSON.stringify(conversations)); }catch(e){} }
+function saveStats()  { try{ localStorage.setItem(SK_STATS, JSON.stringify(stats));          }catch(e){} }
+function loadConvs()  { try{ const r=localStorage.getItem(SK_CONV);  conversations=r?JSON.parse(r):{}; }catch(e){ conversations={}; } }
+function loadStats2() { try{ const r=localStorage.getItem(SK_STATS); if(r) stats=Object.assign(stats,JSON.parse(r)); }catch(e){} }
+
+// ════════ LOGIN ════════
+const loginScreen = document.getElementById('loginScreen');
+const appEl       = document.getElementById('app');
+const loginBtn    = document.getElementById('loginBtn');
+const loginError  = document.getElementById('loginError');
+const codeInputs  = document.querySelectorAll('.code-input');
+
+if (sessionStorage.getItem('mestre_auth')==='true') {
+  loginScreen.style.display='none';
+  const savedTheme = sessionStorage.getItem('mestre_theme');
+  if (savedTheme) {
+    applyTheme(savedTheme);
+    appEl.classList.add('visible');
+    initApp();
+  } else {
+    showThemePicker();
+  }
+}
+
+codeInputs.forEach((inp,i)=>{
+  inp.addEventListener('input',e=>{
+    const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    inp.value=v; inp.classList.toggle('filled',v.length>0);
+    loginError.textContent=''; codeInputs.forEach(c=>c.classList.remove('error'));
+    if(v && i<codeInputs.length-1) codeInputs[i+1].focus();
+    loginBtn.disabled=!Array.from(codeInputs).every(c=>c.value.length===1);
+  });
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Backspace'&&!inp.value&&i>0){ codeInputs[i-1].focus(); codeInputs[i-1].value=''; codeInputs[i-1].classList.remove('filled'); }
+    if(e.key==='Enter'&&!loginBtn.disabled) loginBtn.click();
+  });
+  inp.addEventListener('paste',e=>{
+    e.preventDefault();
+    const p=(e.clipboardData.getData('text')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+    p.split('').forEach((ch,idx)=>{ if(codeInputs[idx]){codeInputs[idx].value=ch;codeInputs[idx].classList.add('filled');} });
+    loginBtn.disabled=!Array.from(codeInputs).every(c=>c.value.length===1);
+  });
+});
+
+loginBtn.addEventListener('click',()=>{
+  const code=Array.from(codeInputs).map(c=>c.value).join('');
+  if(VALID_CODES.includes(code)){
+    sessionStorage.setItem('mestre_auth','true');
+    if(code==='BRINDE'){
+      sessionStorage.setItem('mestre_trial','true');
+      const used=parseInt(localStorage.getItem('mestre_trial_used')||'0');
+      if(used>=8){ sessionStorage.setItem('mestre_auth','true'); }
+    } else {
+      sessionStorage.removeItem('mestre_trial');
+    }
+    loginScreen.classList.add('hidden');
+    setTimeout(()=>{
+      loginScreen.style.display='none';
+      showThemePicker();
+    },400);
+  } else {
+    loginError.textContent='Código inválido. Verifique e tente novamente.';
+    codeInputs.forEach(c=>c.classList.add('error'));
+    setTimeout(()=>codeInputs.forEach(c=>c.classList.remove('error')),600);
+  }
+});
+document.getElementById('logoutBtn').addEventListener('click',()=>{ sessionStorage.removeItem('mestre_auth'); location.reload(); });
+
+
+// ════════ THEME ════════
+function applyTheme(theme) {
+  if (theme === 'light') {
+    document.body.classList.add('theme-light');
+    // swap logo emoji for stethoscope in light mode avatars
+    sessionStorage.setItem('mestre_theme', 'light');
+  } else {
+    document.body.classList.remove('theme-light');
+    sessionStorage.setItem('mestre_theme', 'dark');
+  }
+}
+
+function showThemePicker() {
+  const ts = document.getElementById('themeScreen');
+  ts.style.display = 'flex';
+}
+
+function selectTheme(theme) {
+  applyTheme(theme);
+  const ts = document.getElementById('themeScreen');
+  ts.style.animation = 'fadeOut .3s ease forwards';
+  setTimeout(() => {
+    ts.style.display = 'none';
+    ts.style.animation = '';
+    appEl.classList.add('visible');
+    initApp();
+  }, 300);
+}
+
+// ════════ TAB SWITCH ════════
+function switchTab(tab) {
+  document.getElementById('tabChats').classList.toggle('active', tab==='chats');
+  document.getElementById('tabStats').classList.toggle('active', tab==='stats');
+  document.getElementById('panelChats').style.display = tab==='chats'?'flex':'none';
+  document.getElementById('panelStats').style.display = tab==='stats'?'flex':'none';
+  if(tab==='stats') renderStats();
+}
+
+// ════════ STATS ════════
+function updateStreak() {
+  const today = new Date().toISOString().slice(0,10);
+  if (stats.lastStudyDay === today) return;
+  const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  if (stats.lastStudyDay === yesterday) stats.streak++;
+  else stats.streak = 1;
+  stats.lastStudyDay = today;
+  // keep last 7 days
+  if (!stats.studyDays.includes(today)) {
+    stats.studyDays.push(today);
+    if (stats.studyDays.length > 7) stats.studyDays = stats.studyDays.slice(-7);
+  }
+  saveStats();
+}
+
+function renderStats() {
+  document.getElementById('streakNum').textContent = stats.streak;
+  document.getElementById('statSPs').textContent   = stats.sps;
+  document.getElementById('statMsgs').textContent  = stats.msgs;
+  document.getElementById('statCorrect').textContent = stats.correct;
+  document.getElementById('statErrors').textContent  = stats.errors;
+
+  // performance bar
+  const total = stats.correct + stats.errors;
+  const pct   = total > 0 ? Math.round(stats.correct / total * 100) : 0;
+  document.getElementById('perfPct').textContent  = total > 0 ? pct+'%' : '—';
+  document.getElementById('perfFill').style.width = pct+'%';
+
+  // streak days (last 7)
+  const daysEl = document.getElementById('streakDays');
+  daysEl.innerHTML = '';
+  const labels = ['D','S','T','Q','Q','S','S'];
+  const today  = new Date();
+  for(let i=6;i>=0;i--){
+    const d   = new Date(today); d.setDate(d.getDate()-i);
+    const key = d.toISOString().slice(0,10);
+    const el  = document.createElement('div');
+    el.className = 'streak-day' + (stats.studyDays.includes(key)?' done':'');
+    el.textContent = labels[d.getDay()];
+    daysEl.appendChild(el);
+  }
+
+  // error tags
+  const tagsEl = document.getElementById('errorTags');
+  const tags   = Object.entries(stats.errorTags).sort((a,b)=>b[1]-a[1]);
+  if(tags.length===0){
+    tagsEl.innerHTML='<div class="no-errors">Nenhum erro registrado ainda. 👍</div>';
+  } else {
+    tagsEl.innerHTML = tags.map(([tag,count])=>
+      `<span class="error-tag" title="Clique para remover" onclick="removeErrorTag('${tag.replace(/'/g,"\\'")}')">
+        ${tag}<span class="error-tag-count">${count}×</span>
+      </span>`
+    ).join('');
+  }
+}
+
+function removeErrorTag(tag) {
+  delete stats.errorTags[tag];
+  stats.errors = Object.values(stats.errorTags).reduce((a,b)=>a+b,0);
+  saveStats(); renderStats();
+}
+
+// ════════ RECORD MODAL ════════
+document.getElementById('openRecordBtn').addEventListener('click',()=>{
+  document.getElementById('modalInput').value='';
+  document.getElementById('recordModal').classList.add('open');
+  setTimeout(()=>document.getElementById('modalInput').focus(),100);
+});
+document.getElementById('modalCancel').addEventListener('click',()=> document.getElementById('recordModal').classList.remove('open'));
+document.getElementById('modalSave').addEventListener('click',()=>{
+  const v = document.getElementById('modalInput').value.trim();
+  if(!v) return;
+  if(!stats.errorTags[v]) stats.errorTags[v]=0;
+  stats.errorTags[v]++;
+  stats.errors = Object.values(stats.errorTags).reduce((a,b)=>a+b,0);
+  saveStats(); renderStats();
+  document.getElementById('recordModal').classList.remove('open');
+});
+document.getElementById('modalInput').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('modalSave').click(); });
+document.getElementById('recordModal').addEventListener('click',e=>{ if(e.target===document.getElementById('recordModal')) document.getElementById('recordModal').classList.remove('open'); });
+
+// ════════ CONVERSATIONS ════════
+function genId()        { return 'c'+Date.now()+'_'+Math.random().toString(36).slice(2,6); }
+function genTitle(text) { const c=text.replace(/\n/g,' ').trim(); return c.length>38?c.slice(0,35)+'…':c; }
+
+function renderSidebar() {
+  const list  = document.getElementById('convList');
+  const empty = document.getElementById('convEmpty');
+  Array.from(list.querySelectorAll('.conv-item')).forEach(el=>el.remove());
+  const ids = Object.keys(conversations).sort((a,b)=>conversations[b].createdAt-conversations[a].createdAt);
+  if(ids.length===0){ empty.style.display='block'; return; }
+  empty.style.display='none';
+  ids.forEach(id=>{
+    const conv=conversations[id];
+    const item=document.createElement('div'); item.className='conv-item'+(id===currentConvId?' active':''); item.dataset.id=id;
+    const ico=document.createElement('span'); ico.className='conv-icon'; ico.textContent='📄';
+    const ttl=document.createElement('span'); ttl.className='conv-title'; ttl.textContent=conv.title;
+    const del=document.createElement('button'); del.className='conv-del';
+    del.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+    del.addEventListener('click',e=>{ e.stopPropagation(); deletConv(id); });
+    item.appendChild(ico); item.appendChild(ttl); item.appendChild(del);
+    item.addEventListener('click',()=>{ loadConv(id); closeSidebar(); });
+    list.appendChild(item);
+  });
+}
+
+function deletConv(id){
+  delete conversations[id]; saveConvs();
+  if(currentConvId===id) startNewChat(); else renderSidebar();
+}
+
+function loadConv(id){
+  currentConvId=id;
+  const conv=conversations[id];
+  document.getElementById('headerTitle').textContent=conv.title;
+  const chatEl=document.getElementById('chat'); chatEl.innerHTML='';
+  conv.history.forEach(m=>{ if(m.role!=='system') appendMsg(m.role, m.content, true); });
+  renderSidebar();
+}
+
+function startNewChat(){
+  currentConvId=null;
+  document.getElementById('headerTitle').textContent='Nova conversa';
+  document.getElementById('chat').innerHTML='';
+  showTyping();
+  fetch('https://young-moon-7779.jowsenetu.workers.dev/',{
+    method:'POST', mode:'cors', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({messages:[{role:'user',content:SYSTEM_PROMPT+'\n\nOlá!'}]})
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    removeTyping();
+    const reply = data?.choices?.[0]?.message?.content || 'Olá, sou o Mestre das tutorias! Envie-me suas QAs da tutoria e vamos estudar!';
+    const id=genId();
+    conversations[id]={id,title:'Nova conversa',history:[{role:'user',content:'Olá!'},{role:'assistant',content:reply}],createdAt:Date.now()};
+    currentConvId=id; saveConvs(); renderSidebar();
+    appendMsg('assistant',reply);
+    // count new SP
+    stats.sps++; updateStreak(); saveStats();
+  })
+  .catch(()=>{ removeTyping(); appendMsg('assistant','Olá, sou o **Mestre das tutorias**! Envie-me suas QAs da tutoria e vamos estudar! 🩺'); });
+}
+
+// ════════ CHAT ════════
+function formatText(t){
+  return t
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\[ACERTO\]/g,'').replace(/\[ERRO\]/g,'')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/^#{1,3}\s+(.+)$/gm,'<strong>$1</strong>')
+    .replace(/^[-•]\s+(.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`)
+    .replace(/---/g,'<hr>')
+    .split('\n\n').map(p=>p.trim()?(p.startsWith('<ul>')||p.startsWith('<hr>')?p:`<p>${p.replace(/\n/g,'<br>')}</p>`):'').join('');
+}
+
+function appendMsg(role, text, silent=false){
+  const chatEl=document.getElementById('chat');
+  const wrap=document.createElement('div'); wrap.className=`message ${role}`;
+  const av=document.createElement('div');   av.className='msg-av'; if(role==='assistant'){av.textContent='🧙‍♂️';}else{av.textContent='👨‍⚕️';};
+  const bub=document.createElement('div');  bub.className='bubble'; bub.innerHTML=formatText(text);
+  wrap.appendChild(av); wrap.appendChild(bub);
+  chatEl.appendChild(wrap); chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+function showTyping(){
+  const chatEl=document.getElementById('chat');
+  const wrap=document.createElement('div'); wrap.className='message assistant'; wrap.id='typing';
+  const av=document.createElement('div');  av.className='msg-av'; av.textContent='🩺';
+  const ind=document.createElement('div'); ind.className='typing-ind';
+  for(let i=0;i<3;i++){const d=document.createElement('div');d.className='t-dot';ind.appendChild(d);}
+  wrap.appendChild(av); wrap.appendChild(ind); chatEl.appendChild(wrap); chatEl.scrollTop=chatEl.scrollHeight;
+}
+function removeTyping(){ const t=document.getElementById('typing'); if(t) t.remove(); }
+
+async function sendMessage(){
+  const inputEl=document.getElementById('userInput');
+  const sendBtn=document.getElementById('sendBtn');
+  const text=inputEl.value.trim();
+  if(!text||isLoading) return;
+
+  // Trial limit check
+  if(sessionStorage.getItem('mestre_trial')==='true'){
+    const used=parseInt(localStorage.getItem('mestre_trial_used')||'0');
+    if(used>=8){
+      document.getElementById('blockedScreen').classList.add('open');
+      return;
+    }
+  }
+
+  inputEl.value=''; inputEl.style.height='auto';
+  isLoading=true; sendBtn.disabled=true;
+  appendMsg('user',text);
+  stats.msgs++; updateStreak(); saveStats();
+
+  if(currentConvId&&conversations[currentConvId]){
+    const conv=conversations[currentConvId];
+    conv.history.push({role:'user',content:text});
+    const userMsgs=conv.history.filter(m=>m.role==='user');
+    if(userMsgs.length===2){ conv.title=genTitle(text); document.getElementById('headerTitle').textContent=conv.title; }
+    saveConvs(); renderSidebar();
+  }
+  showTyping();
+  try{
+    const history=currentConvId&&conversations[currentConvId]?conversations[currentConvId].history.filter(m=>m.role!=='system').slice(-20).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})):[{role:'user',content:SYSTEM_PROMPT+'\n\n'+text}];
+    const res=await fetch('https://young-moon-7779.jowsenetu.workers.dev/',{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+    const data=await res.json();
+    removeTyping();
+    const reply = data?.choices?.[0]?.message?.content || (typeof data?.error === 'string' ? data.error : '') || 'Desculpe, não consegui processar.';
+
+    // track correct/error from reply
+    if(reply.includes('[ACERTO]')){ stats.correct++; saveStats(); }
+    if(reply.includes('[ERRO]'))  { stats.errors++;  saveStats(); }
+
+    if(currentConvId&&conversations[currentConvId]){ conversations[currentConvId].history.push({role:'assistant',content:reply}); saveConvs(); }
+    appendMsg('assistant',reply);
+    stats.msgs++; saveStats();
+
+    // Trial counter
+    if(sessionStorage.getItem('mestre_trial')==='true'){
+      const used=parseInt(localStorage.getItem('mestre_trial_used')||'0')+1;
+      localStorage.setItem('mestre_trial_used', used);
+      updateTrialBanner();
+      if(used>=8){
+        setTimeout(()=>document.getElementById('blockedScreen').classList.add('open'),800);
+      }
+    }
+  }catch(err){
+    removeTyping(); appendMsg('assistant','⚠️ Erro: '+err.message);
+  }
+  isLoading=false; sendBtn.disabled=false;
+  document.getElementById('userInput').focus();
+}
+
+// ════════ SIDEBAR MOBILE ════════
+function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); document.getElementById('sbOverlay').classList.remove('open'); }
+document.getElementById('hamburgerBtn').addEventListener('click',()=>{ document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sbOverlay').classList.toggle('open'); });
+document.getElementById('sbOverlay').addEventListener('click',closeSidebar);
+
+// ════════ INIT ════════
+function initApp(){
+  loadConvs(); loadStats2();
+  document.getElementById('newChatBtn').addEventListener('click',()=>{ startNewChat(); closeSidebar(); });
+  const inputEl=document.getElementById('userInput');
+  const sendBtn=document.getElementById('sendBtn');
+  inputEl.addEventListener('input',()=>{ inputEl.style.height='auto'; inputEl.style.height=Math.min(inputEl.scrollHeight,140)+'px'; });
+  inputEl.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} });
+  sendBtn.addEventListener('click',sendMessage);
+  const ids=Object.keys(conversations).sort((a,b)=>conversations[b].createdAt-conversations[a].createdAt);
+  if(ids.length>0) loadConv(ids[0]); else startNewChat();
+
+  // Trial setup
+  if(sessionStorage.getItem('mestre_trial')==='true'){
+    document.getElementById('trialBanner').style.display='block';
+    updateTrialBanner();
+    const used=parseInt(localStorage.getItem('mestre_trial_used')||'0');
+    if(used>=8) setTimeout(()=>document.getElementById('blockedScreen').classList.add('open'),600);
+  }
+
+  // Trocar chave button
+  document.getElementById('changeKeyBtn').addEventListener('click',()=>{
+    sessionStorage.removeItem('mestre_auth');
+    sessionStorage.removeItem('mestre_theme');
+    sessionStorage.removeItem('mestre_trial');
+    location.reload();
+  });
+}
+
+function updateTrialBanner(){
+  const used=parseInt(localStorage.getItem('mestre_trial_used')||'0');
+  const left=Math.max(0,8-used);
+  const el=document.getElementById('trialCount');
+  if(el) el.textContent=left+' mensagem'+(left!==1?'s':'')+' restante'+(left!==1?'s':'');
+}
+</script>
+</body>
+</html>
